@@ -6,6 +6,8 @@ const entriesRouter = require('./routes/entries');
 const fs = require('fs');
 const path = require('path');
 
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map(o => o.trim());
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 
@@ -33,7 +35,13 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(cors());
+app.use(cors({
+  origin: CORS_ORIGINS,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+  maxAge: 86400,
+}));
 app.use(express.json());
 
 app.use('/api/entries', entriesRouter);

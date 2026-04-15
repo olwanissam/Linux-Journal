@@ -18,20 +18,40 @@ function log(level, message, meta = {}) {
 
 router.get('/', async (req, res) => {
   try {
-    log('info', 'Fetching all entries');
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const offset = (page - 1) * limit;
+
+    log('info', 'Fetching entries', { page, limit });
+
+    const countResult = await db.query(`
+      SELECT COUNT(*) as total 
+      FROM entries 
+      WHERE deleted_at IS NULL
+    `);
+    const total = parseInt(countResult.rows[0].total);
 
     const entriesResult = await db.query(`
       SELECT id, title, created_at, updated_at 
       FROM entries 
       WHERE deleted_at IS NULL
       ORDER BY updated_at DESC
-    `);
+      LIMIT $1 OFFSET $2
+    `, [limit, offset]);
 
     const entries = entriesResult.rows;
 
     if (entries.length === 0) {
       log('info', 'No entries found');
-      return res.json([]);
+      return res.json({
+        data: [],
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      });
     }
 
     const paragraphsResult = await db.query(`
@@ -58,7 +78,15 @@ router.get('/', async (req, res) => {
     }));
 
     log('info', `Fetched ${result.length} entries`);
-    res.json(result);
+    res.json({
+      data: result,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
   } catch (err) {
     log('error', 'Error fetching entries', { error: err.message });
     res.status(500).json({ error: 'Failed to fetch entries' });

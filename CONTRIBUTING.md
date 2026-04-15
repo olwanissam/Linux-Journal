@@ -36,6 +36,9 @@ DB_PASSWORD=your_password
 # Server
 PORT=3001
 
+# CORS (comma-separated allowed origins)
+CORS_ORIGINS=http://localhost:3000,http://localhost:5173
+
 # LM Studio (for AI analysis)
 LM_STUDIO_URL=http://localhost:1234
 ```
@@ -48,10 +51,16 @@ Create the PostgreSQL database:
 createdb linux_journal
 ```
 
-Initialize the schema:
+Initialize the schema using Knex migrations:
 
 ```bash
-npm run db:init
+npm run db:migrate
+```
+
+Rollback if needed:
+
+```bash
+npm run db:migrate:rollback
 ```
 
 Or let the server auto-initialize on startup.
@@ -79,18 +88,37 @@ npm start
 
 ```
 src/
-├── index.js           # Entry point, Express app setup
+├── index.js              # Entry point, Express app setup
 ├── db/
-│   ├── index.js       # PostgreSQL connection pool
-│   └── schema.sql     # Database schema
+│   ├── index.js          # PostgreSQL connection pool
+│   ├── schema.sql        # Database schema (legacy)
+│   └── migrations/       # Knex migrations
+│       └── 001_initial_schema.js
 ├── routes/
-│   └── entries.js     # Entry CRUD + analysis endpoints
+│   └── entries.js        # Entry CRUD + analysis endpoints
 ├── services/
-│   ├── analyzer.js    # LLM-powered analysis orchestration
-│   └── llm.js         # LM Studio API client
+│   ├── analyzer.js       # LLM-powered analysis orchestration
+│   └── llm.js            # LM Studio API client
 ├── middleware/
-│   └── validate.js    # Request validation
+│   └── validate.js       # Request validation
 ```
+
+### Database Migrations
+
+Migrations are managed with Knex. All schema changes should be done via migrations:
+
+```bash
+# Create a new migration
+npm run db:migrate:make migration_name
+
+# Run pending migrations
+npm run db:migrate
+
+# Rollback last migration
+npm run db:migrate:rollback
+```
+
+Migrations are in `src/db/migrations/`.
 
 ### Database Schema
 
@@ -118,7 +146,14 @@ See `src/db/schema.sql` for the complete schema.
 |--------|-------------|
 | `npm run dev` | Start server with nodemon (auto-reload) |
 | `npm start` | Start production server |
-| `npm run db:init` | Initialize database schema |
+| `npm run db:init` | Initialize database schema (legacy) |
+| `npm run db:migrate` | Run Knex migrations |
+| `npm run db:migrate:rollback` | Rollback last Knex migration |
+| `npm run db:migrate:make` | Create a new migration |
+| `npm run db:seed` | Run seed files |
+| `npm run db:seed:make` | Create a new seed file |
+| `npm test` | Run tests with Jest |
+| `npm run test:watch` | Run tests in watch mode |
 
 ## API Routes
 
@@ -126,7 +161,7 @@ All entry routes are prefixed with `/api/entries`:
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/` | List all entries |
+| GET | `/` | List entries (paginated) |
 | GET | `/:id` | Get single entry |
 | POST | `/` | Create entry |
 | PUT | `/:id` | Update entry |
@@ -135,7 +170,57 @@ All entry routes are prefixed with `/api/entries`:
 | GET | `/:id/analysis` | Get entry analysis |
 | GET | `/insights/all` | Get all insights |
 
+### Pagination
+
+The `GET /api/entries` endpoint supports pagination:
+
+```
+GET /api/entries?page=1&limit=20
+```
+
+Query parameters:
+- `page` - Page number (default: 1, min: 1)
+- `limit` - Items per page (default: 20, min: 1, max: 100)
+
+Response includes pagination metadata:
+
+```json
+{
+  "data": [...],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 100,
+    "totalPages": 5
+  }
+}
+```
+
 ## Testing
+
+Tests use Jest. Place tests in the `tests/` directory:
+
+```
+tests/
+├── setup.js           # Jest setup hooks
+├── unit/              # Unit tests
+├── integration/       # Integration tests
+└── fixtures/          # Test data fixtures
+```
+
+Run tests:
+
+```bash
+npm test              # Run all tests
+npm run test:watch    # Watch mode
+```
+
+Add new tests:
+
+```bash
+# Manual: create file in tests/unit or tests/integration
+tests/unit/example.test.js
+```
 
 Test the server:
 

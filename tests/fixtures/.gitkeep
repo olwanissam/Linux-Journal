@@ -1,0 +1,8 @@
+# Test Fixtures
+
+This directory contains reusable test data and fixtures for unit and integration tests.
+
+## Structure
+
+- `entries/` - Sample journal entry data
+- `api/` - API request/response fixtures

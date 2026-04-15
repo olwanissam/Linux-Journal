@@ -41,7 +41,7 @@ cp .env.example .env
 createdb linux_journal
 
 # Initialize the database schema
-npm run db:init
+npm run db:migrate
 ```
 
 ### Running the Server
@@ -75,23 +75,37 @@ Returns server status.
 
 ### Journal Entries
 
-#### List All Entries
+#### List All Entries (Paginated)
 
 ```
-GET /api/entries
+GET /api/entries?page=1&limit=20
 ```
+
+**Query Parameters:**
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `page` | 1 | Page number |
+| `limit` | 20 | Items per page (max: 100) |
 
 **Response:**
 ```json
-[
-  {
-    "id": "uuid",
-    "title": "Entry Title",
-    "paragraphs": ["Paragraph 1", "Paragraph 2"],
-    "createdAt": 1234567890,
-    "updatedAt": 1234567890
+{
+  "data": [
+    {
+      "id": "uuid",
+      "title": "Entry Title",
+      "paragraphs": ["Paragraph 1", "Paragraph 2"],
+      "createdAt": 1234567890,
+      "updatedAt": 1234567890
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 50,
+    "totalPages": 3
   }
-]
+}
 ```
 
 #### Get Entry by ID
@@ -201,6 +215,7 @@ Returns all emotions and habits extracted from all entries.
 | `DB_USER` | postgres | Database user |
 | `DB_PASSWORD` | - | Database password (required) |
 | `PORT` | 3001 | Server port |
+| `CORS_ORIGINS` | http://localhost:3000 | Allowed CORS origins (comma-separated) |
 | `LM_STUDIO_URL` | http://localhost:1234 | LM Studio API URL |
 
 ## Error Responses
